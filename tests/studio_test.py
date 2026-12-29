@@ -18,7 +18,13 @@ def exercise():
         check.load_from_file(str(gui.OPTIONS),gui.GLib.KeyFileFlags.NONE)
         assert check.get_integer("main","overview")==0
         assert check.get_string("main","scene")=="cat"
+        app.cards[16].emit("clicked")
+        assert app.dog_hint.get_visible() and not app.cat_hint.get_visible()
+        assert app.save()
+        check.load_from_file(str(gui.OPTIONS),gui.GLib.KeyFileFlags.NONE)
+        assert check.get_string("main","scene")=="dog"
         app.cards[9].emit("clicked")
+        assert not app.dog_hint.get_visible()
         assert not app.cat_hint.get_visible()
         assert app.theme_row.get_visible() and not app.palette.get_visible()
         app.widgets.set_selected(2)

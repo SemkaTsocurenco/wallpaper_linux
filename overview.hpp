@@ -119,9 +119,9 @@ struct Overview {
         for (auto &o : x.outputs) {
             Size s = o.size;
             Target target(s, GL_RGBA8);
-            Kitten pose;
-            pose.update(s.w, s.h, -5000, -5000, 0);
-            engine.render(settings, cfg.get(o.name), s, time, -5000, -5000, target.fbo, &pose);
+            Pets pose;
+            pose.update(cfg.get(o.name), s, -5000, -5000, 0);
+            engine.render(settings, cfg.get(o.name), s, time, -5000, -5000, target.fbo, pose);
             std::vector<unsigned char> data(s.w * s.h * 3);
             glReadPixels(0, 0, s.w, s.h, GL_RGB, GL_UNSIGNED_BYTE, data.data());
             glBindFramebuffer(GL_FRAMEBUFFER, 0);

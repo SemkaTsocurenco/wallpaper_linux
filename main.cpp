@@ -18,7 +18,7 @@ struct ScreenArea {
     int x, y;
     Size size;
     Window window = 0;
-    Kitten kitty{};
+    Pets pets{};
     bool covered = false, dirty = true;
 };
 
@@ -383,9 +383,8 @@ int desktop() {
             x.current(*o);
             auto mode = cfg.get(o->name);
             float localX = mx - o->x, localY = o->size.h - my + o->y;
-            if (mode == Cat)
-                o->kitty.update(o->size.w, o->size.h, localX, localY, dt);
-            engine.render(cfg, mode, o->size, time, localX, localY, 0, &o->kitty);
+            o->pets.update(mode, o->size, localX, localY, dt);
+            engine.render(cfg, mode, o->size, time, localX, localY, 0, o->pets);
             glXSwapBuffers(x.d, o->window);
             o->dirty = false;
         }
@@ -416,7 +415,7 @@ int preview(bool snapshot, const std::string &display, Size resolution) {
     GLuint output = snapshot ? Target(resolution, GL_RGBA8).fbo : 0;
     auto mode = cfg.get(display);
     engine.configure(cfg, {mode});
-    Kitten kitty;
+    Pets pets;
     auto start = Clock::now(), sample = start, previous = start;
     while (!quit) {
         SDL_Event e;
@@ -446,11 +445,10 @@ int preview(bool snapshot, const std::string &display, Size resolution) {
             std::this_thread::sleep_for(10ms);
             continue;
         }
-        if (mode == Cat)
-            kitty.update(resolution.w, resolution.h, x, resolution.h - y,
-                         std::chrono::duration<float>(now - previous).count());
+        pets.update(mode, resolution, x, resolution.h - y,
+                    std::chrono::duration<float>(now - previous).count());
         previous = now;
-        engine.render(cfg, mode, resolution, t, x, resolution.h - y, output, &kitty);
+        engine.render(cfg, mode, resolution, t, x, resolution.h - y, output, pets);
         if (snapshot) {
             glPixelStorei(GL_PACK_ALIGNMENT, 1);
             std::vector<unsigned char> data(resolution.w * resolution.h * 3);

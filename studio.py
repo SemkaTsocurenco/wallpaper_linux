@@ -19,8 +19,8 @@ CONFIG = Path(GLib.get_user_config_dir()) / "lumen"
 OPTIONS = CONFIG / "settings.ini"
 ART = CONFIG / "art.txt"
 UNIT = "lumen-wallpaper.service"
-MODES = ["wave", "rain", "orbit", "landscape", "art", "video", "ascii-video", "lua", "glsl", "fjord", "neon", "singularity", "metropolis", "blossom", "saturn", "cat"]
-NAMES = ["Волна", "Дождь", "Орбита", "Закат", "Мой рисунок", "Видео", "Видео в ASCII", "Сценарий Lua", "Шейдер GLSL", "Северное озеро", "Неоновый берег", "Горизонт событий", "Ночной ливень", "Сакура", "Кольца Сатурна", "ASCII-кот"]
+MODES = ["wave", "rain", "orbit", "landscape", "art", "video", "ascii-video", "lua", "glsl", "fjord", "neon", "singularity", "metropolis", "blossom", "saturn", "cat", "dog"]
+NAMES = ["Волна", "Дождь", "Орбита", "Закат", "Мой рисунок", "Видео", "Видео в ASCII", "Сценарий Lua", "Шейдер GLSL", "Северное озеро", "Неоновый берег", "Горизонт событий", "Ночной ливень", "Сакура", "Кольца Сатурна", "ASCII-кот", "Кавалер Бленхейм"]
 COLS, ROWS = 80, 24
 WELCOME = "\n" * 11 + " " * 32 + "*   L U M E N   *"
 CSS = b"""
@@ -272,8 +272,8 @@ class Studio(Adw.Application):
         self.stack.add_titled(self.canvas.root, "art", "Рисование")
         settings = margin(column(14), 22)
         self.stack.add_titled(settings, "settings", "Настройки")
-        for i in [15, 12, 13, 14, 9, 10, 11, 0, 1, 2, 3]:
-            if i in (0, 9, 15):
+        for i in [16, 15, 12, 13, 14, 9, 10, 11, 0, 1, 2, 3]:
+            if i in (0, 14, 16):
                 gallery = Gtk.Box(spacing=10, homogeneous=True)
                 scenes.append(gallery)
             name = NAMES[i]
@@ -317,9 +317,12 @@ class Studio(Adw.Application):
         self.fields["symbols"] = amount
         self.theme_row.append(amount)
         panel.append(self.theme_row)
-        self.cat_hint = label("Веди мышью, чтобы кот погнался. Погладь его курсором по голове или дай ему поспать.", "dim-label")
+        self.cat_hint = label("Котёнок сам гуляет и ловит светлячков. Включи реакцию на курсор в настройках, чтобы погладить его по голове.", "dim-label")
         self.cat_hint.set_wrap(True)
         panel.append(self.cat_hint)
+        self.dog_hint = label("Кавалер-кинг-чарльз-спаниель окраса бленхейм. Веди курсором по лугу, чтобы щенок побежал за ним, или погладь его по голове.", "dim-label")
+        self.dog_hint.set_wrap(True)
+        panel.append(self.dog_hint)
         self.inputs = {}
         for key, title in (("video","Видео"),("lua","Lua"),("glsl","GLSL")):
             target = row()
@@ -368,7 +371,7 @@ class Studio(Adw.Application):
             prefs.append(group)
         for key,title,default in [
             ("autopause","Приостанавливать за развёрнутыми и полноэкранными окнами",1),
-            ("cursor","Реагировать на курсор, включая игру с котом",1),
+            ("cursor","Реагировать на курсор, включая игру с питомцами",1),
             ("overview","Показывать кадр из Lumen в обзоре GNOME (Super)",1),
             ("system","Учитывать загрузку процессора и памяти",1),
             ("audio","Реагировать на громкость системного звука",0)]:
@@ -414,6 +417,7 @@ class Studio(Adw.Application):
             card.set_active(selected==i)
         active = {selected} | {s.get_selected()-1 for s in self.screens.values()}
         self.cat_hint.set_visible(15 in active)
+        self.dog_hint.set_visible(16 in active)
         self.theme_row.set_visible(any(index >= 9 for index in active))
         self.palette.set_visible(any(0 <= index < 9 for index in active))
         for key, (group, _) in self.inputs.items():

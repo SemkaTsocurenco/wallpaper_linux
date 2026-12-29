@@ -9,7 +9,7 @@ if [[ "${1:-}" == "--uninstall" ]]; then
     systemctl --user disable --now "$unit" || true
     rm -f "$config/systemd/user/$unit" "$data/applications/local.lumen.Studio.desktop" \
           "$data/icons/hicolor/scalable/apps/local.lumen.Studio.svg" "$base/lumen" "$base/studio.py" \
-          "$base/examples/tide.lua" "$base/examples/spiral.glsl" "$base/assets/"{wave,rain,orbit,landscape,fjord,neon,singularity,metropolis,blossom,saturn,cat}.png
+          "$base/examples/tide.lua" "$base/examples/spiral.glsl" "$base/assets/"{wave,rain,orbit,landscape,fjord,neon,singularity,metropolis,blossom,saturn,cat,dog}.png
     systemctl --user daemon-reload
     echo "Настройки и рисунки сохранены в $config/lumen"
     exit 0

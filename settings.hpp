@@ -29,11 +29,12 @@ enum Scene {
     Metropolis,
     Blossom,
     Saturn,
-    Cat
+    Cat,
+    Dog
 };
 constexpr std::array modes{"wave",        "rain",    "orbit",  "landscape", "art",  "video",
                            "ascii-video", "lua",     "glsl",   "fjord",     "neon", "singularity",
-                           "metropolis",  "blossom", "saturn", "cat"};
+                           "metropolis",  "blossom", "saturn", "cat", "dog"};
 
 struct Settings {
     Scene scene = Wave;

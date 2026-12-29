@@ -4,11 +4,23 @@
 #include "clock.hpp"
 #include "themes.hpp"
 #include "cat_paint.hpp"
+#include "dog_paint.hpp"
+
+struct Pets {
+    Kitten cat;
+    Spaniel dog;
+    void update(Scene mode, Size size, float mx, float my, float dt) {
+        if (mode == Cat)
+            cat.update(size.w, size.h, mx, my, dt);
+        if (mode == Dog)
+            dog.update(size.w, size.h, mx, my, dt);
+    }
+};
 
 struct Pass {
     GLuint id = 0;
     GLint size, mouse, time, cpu, ram, audio, mode, palette, overlay, crop, widgets, asciiMix,
-        petCenter;
+        petCenter, firefly;
     void load(std::string code) {
         auto fs = shader(GL_FRAGMENT_SHADER, "#version 330 core\n" + code);
         auto vs = shader(GL_VERTEX_SHADER, vertex);
@@ -31,6 +43,7 @@ struct Pass {
         auto loc = [&](const char *name) { return glGetUniformLocation(id, name); };
         size = loc("size");
         petCenter = loc("petCenter");
+        firefly = loc("firefly");
         glUniform1i(loc("petTex"), 5);
         mouse = loc("mouse");
         time = loc("time");
@@ -54,7 +67,7 @@ struct Pass {
 struct Engine {
     Pass field, compose, themes;
     ClockFace face;
-    CatTexture catGlyphs;
+    PetTexture petGlyphs;
     GLuint atlas, art, scriptArt, movie;
     Target grid{{1, 1}, GL_R8UI};
     Size capacity{1, 1}, videoSize{};
@@ -142,13 +155,16 @@ struct Engine {
             upload(scriptArt, script.draw(time, cfg.system ? cpu : 0, cfg.system ? ram : 0, audio));
     }
     void render(const Settings &cfg, Scene mode, Size s, float t, float mx, float my,
-                GLuint output = 0, const Kitten *kitty = nullptr) {
+                GLuint output, const Pets &pets) {
         if (mode >= Fjord) {
             if (!themes.id)
                 themes.load(themesShader);
-            if (mode == Cat && kitty) {
+            if (mode == Cat || mode == Dog) {
                 glActiveTexture(GL_TEXTURE5);
-                catGlyphs.draw(*kitty);
+                if (mode == Cat)
+                    petGlyphs.draw(CatGlyphs(pets.cat));
+                else
+                    petGlyphs.draw(DogGlyphs(pets.dog));
             }
             glActiveTexture(GL_TEXTURE4);
             face.update(cfg.widgets, cpu, ram);
@@ -176,8 +192,14 @@ struct Engine {
             glViewport(0, 0, view.w, view.h);
             glUseProgram(p.id);
             glUniform2f(p.size, s.w, s.h);
-            if (kitty)
-                glUniform2f(p.petCenter, kitty->x, kitty->y);
+            if (mode == Cat) {
+                glUniform4f(p.petCenter, pets.cat.x, pets.cat.y, pets.cat.lift(), Kitten::pitch);
+                glUniform3f(p.firefly, pets.cat.targetX(), pets.cat.targetY(),
+                            pets.cat.brightness());
+            } else if (mode == Dog) {
+                glUniform4f(p.petCenter, pets.dog.x, pets.dog.y, 0, Spaniel::pitch);
+                glUniform3f(p.firefly, 0, 0, 0);
+            }
             glUniform1f(p.time, t);
             glUniform2f(p.mouse, mx, my);
             glUniform1f(p.cpu, cfg.system ? cpu : 0);

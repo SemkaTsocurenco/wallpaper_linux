@@ -236,7 +236,8 @@ vec3 singularity(vec2 p,float k,float pulse,float t,vec2 tile) {
     return col;
 }
 uniform sampler2D petTex;
-uniform vec2 petCenter;
+uniform vec4 petCenter;
+uniform vec3 firefly;
 float lineSegment(vec2 p,vec2 a,vec2 b){
     vec2 d=b-a;
     return length(p-a-d*clamp(dot(p-a,d)/dot(d,d),0.,1.));
@@ -393,6 +394,67 @@ vec3 saturn(vec2 p,float t,float k) {
     if(length(moon)<.039)col=mix(vec3(.10,.12,.24),vec3(.875,.89,1.),smoothstep(.001,.043,moon.y-moon.x));
     return col;
 }
+// A sunset walk. Keep the centre of the meadow open for the puppy.
+vec3 meadow(vec2 p,vec2 uv,float t,float k){
+    float x=p.x, y=uv.y;
+    vec2 sun=vec2((uv.x-.245)*size.x/k,(y-.565)*size.y/k);
+    float r=length(sun);
+    vec3 col=mix(vec3(1.,.51,.36),vec3(.39,.31,.59),smoothstep(.48,.82,y));
+    col=mix(col,vec3(.055,.105,.27),smoothstep(.73,1.,y));
+    col+=vec3(.52,.38,.16)*exp(-r*4.8);
+    col+=vec3(.53,.63,.87)*stars(p,t)*smoothstep(.65,.94,y);
+    if(r<.077)col=vec3(1.,.97,.75);
+    if(y>.47 && y<.88){
+        vec2 q=vec2(x-.009*t,y)*vec2(4.,28.);
+        float cloud=.61*smoothNoise(q)+.26*smoothNoise(q*2.7)+.13*smoothNoise(q*6.);
+        float opacity=smoothstep(.57,.72,cloud)*(1.-smoothstep(.63,.86,y));
+        col=mix(col,vec3(1.,.65,.53),.55*opacity);
+    }
+    for(int j=0;j<3;j++){
+        float f=float(j);
+        float h=.408-.055*f+.045*cos(x*5.+4.*f)+.14*ridge(4.*x+7.*f);
+        if(y<h){
+            col=mix(vec3(.58,.32,.46),vec3(.135,.16,.32),f*.5);
+            col+=vec3(.34,.18,.09)*exp(-abs(sun.x)*4.-f*.6);
+            col+=vec3(.11,.075,.09)*smoothstep(.0,.11,h-y);
+        }
+    }
+    float hill=.31+.026*cos(x*6.+1.)+.052*ridge(3.*x);
+    if(y<hill+.08 && pineLine(x*58.,(y-hill)*12.,7.)>0.)
+        col=vec3(.085,.18,.24)+vec3(.19,.084,.041)*exp(-abs(sun.x)*5.);
+    float ground=.325-.034*cos(5.*x)+.057*ridge(2.*x);
+    if(y<ground){
+        float depth=1.-y/ground;
+        vec2 field=vec2(x,y);
+        float grass=smoothNoise(field*vec2(32.,115.)+t*.13);
+        col=mix(vec3(.27,.42,.29),vec3(.018,.075,.14),sqrt(depth));
+        col+=vec3(.44,.21,.08)*exp(-abs(sun.x)*4.-depth*4.);
+        col+=vec3(.11,.16,.09)*(grass-.45);
+        for(int j=0;j<2;j++){
+            float layer=float(j);
+            vec2 grid=p*(layer==0.?27.:15.);
+            vec2 id=floor(grid+layer*7.3);
+            float seed=hash2(id);
+            if(seed<.68 || (j==1 && depth<.57))continue;
+            vec2 q=fract(grid+layer*7.3)-.5;
+            q-=.38*vec2(hash2(id-21.),hash2(id+3.))-.19;
+            q.x+=.07*sin(1.7*t+seed*57.+x*3.);
+            float d=length(q);
+            if(d>.20)continue;
+            float a=atan(q.y,q.x+.00001);
+            float radius=(.087+.035*cos(a*5.))*(.45+depth);
+            if(d<radius)col=d<radius*.42?vec3(1.,.67,.16):
+                mix(vec3(.99,.88,.71),vec3(.99,.37,.45),step(.88,seed));
+        }
+    }
+    if(y<.115){
+        float blade=x*196.+y*(13.*sin(4.*x+t*1.6)+7.);
+        float h=hash2(vec2(floor(blade),3.))*.115;
+        if(abs(fract(blade)-.5)<(h-y)*3.)col=vec3(.025,.061,.113);
+    }
+    return col;
+}
+
 vec3 garden(vec2 p,vec2 uv,float t,float k) {
     vec3 col=mix(vec3(.041,.18,.176),vec3(.036,.054,.151),uv.y);
     col+=vec3(.065,.195,.214)*exp(-length(p*vec2(1.3,1.2))*2.7);
@@ -438,11 +500,13 @@ void main() {
         else if(mode==12)c=metropolis(p,uv,time,k);
         else if(mode==13)c=blossom(p,uv,time,k);
         else if(mode==14)c=saturn(p,time,k);
+        else if(mode==16)c=meadow(p,uv,time,k);
         else c=garden(p,uv,time,k);
         if(mode>=12)c+=pulse*vec3(.23,.41,.42);
         float val=dot(c,vec3(.28,.55,.17));
         float ink=ascii(xy,tile,pow(clamp(val*1.42,0.,1.),.74));
-        c=mix(c,c*(.18+1.6*ink)+.12*ink,asciiMix);
+        float amount=mode==16 ? asciiMix*asciiMix : asciiMix;
+        c=mix(c,c*(.18+1.6*ink)+.12*ink,amount);
     }
     c*=1.-.23*dot(uv-.5,uv-.5);
     if(overlay){
@@ -464,20 +528,28 @@ void main() {
             c=c*(1.-mask.a)+mask.rgb*fg;
         }
     }
-    if(mode==15){
-        vec2 pixel=vec2(xy.x,size.y-xy.y)*900./k;
-        vec2 square=vec2(9.,16.);
-        vec2 at=(pixel-petCenter)/square+vec2(16.,9.);
+    if(mode==15 || mode==16){
+        vec2 pixel=vec2(xy.x,size.y-xy.y);
+        float scale=k/900.;
+        if(firefly.z>0.){
+            float d=length(pixel/scale-firefly.xy);
+            c+=vec3(1.,.88,.32)*smoothstep(0.,.3,firefly.z)*(exp(-d*.085)+1.-smoothstep(2.,4.,d));
+        }
+        vec2 local=pixel-round(petCenter.xy*scale);
+        vec2 shadow=(local/scale-vec2(0.,36.))/vec2(47.,7.);
+        c*=1.-.56*(1.-smoothstep(.2,1.,length(shadow)))*(1.-petCenter.z/65.);
+        ivec2 dims=textureSize(petTex,0);
+        float pitch=petCenter.w*scale;
+        vec2 at=(local+vec2(0.,round(petCenter.z*scale)))/pitch+.5*vec2(dims);
         ivec2 cell=ivec2(floor(at));
-        if(all(greaterThanEqual(cell,ivec2(0))) && all(lessThan(cell,ivec2(32,18)))){
+        if(all(greaterThanEqual(cell,ivec2(0))) && all(lessThan(cell,dims))){
             vec4 symbol=texelFetch(petTex,cell,0);
-            int index=int(round(symbol.a*255.));
-            vec2 offset=vec2(fract(at.x),1.-fract(at.y));
-            vec2 coord=(vec2(index,0.)+offset)/vec2(95.,1.);
-            float ink=textureLod(atlas,coord,0.).r;
-            ink=max(ink,.64*textureLod(atlas,coord+vec2(.00085,0.),0.).r);
-            c*=.53+.47*smoothstep(.22,.49,length((at-vec2(16.,9.))/vec2(33.,18.)));
-            c=mix(c,symbol.rgb,min(1.,ink*1.6));
+            float index=round(symbol.a*255.);
+            if(index>0.){
+                vec2 offset=vec2(fract(at.x),1.-fract(at.y));
+                float ink=textureLod(atlas,(vec2(index,0.)+offset)/vec2(95.,1.),0.).r;
+                c=symbol.rgb*mix(1.,.84+.32*ink,smoothstep(2.,6.,pitch));
+            }
         }
     }
     color=vec4(c,1.);
